@@ -1,14 +1,13 @@
 """
 scraper.py
-Apache Jira Web Scraper for Multiple Projects (Optimized)
+Apache Jira Web Scraper.
 ---------------------------------------------------------
-Scrapes issues and comments from 3 Apache Jira projects:
+This project include scrapes issues  from 3 Apache Jira projects:
   1. HADOOP
   2. SPARK
   3. KAFKA
 
-Transforms data into clean JSONL format and handles pagination,
-retries, rate-limits, and checkpoints automatically.
+This transforms data into clean JSONL format and handles pagination, retries, rate-limits, and checkpoints automatically.
 
 No API key or authentication required.
 """
@@ -22,25 +21,24 @@ from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_excep
 from bs4 import BeautifulSoup
 from typing import Dict, Any
 
-# ---------- CONFIG ----------
-JIRA_BASE = "https://issues.apache.org/jira/rest/api/2/search"
-PROJECTS = ["HADOOP", "SPARK", "KAFKA"]     # 3 projects for your assignment
 
-# 🚀 Optimized for faster results (safe for demonstration)
-MAX_RESULTS = 200        # Fetch 200 issues per request instead of 50
-LIMIT_ISSUES = 1000      # Stop after 1000 issues per project (for assignment)
-POLITE_PAUSE = 0.5       # Small delay between requests
+JIRA_BASE = "https://issues.apache.org/jira/rest/api/2/search"
+PROJECTS = ["HADOOP", "SPARK", "KAFKA"]
+
+
+MAX_RESULTS = 200        
+LIMIT_ISSUES = 1000      
+POLITE_PAUSE = 0.5       
 REQUEST_TIMEOUT = 30
 LOG_LEVEL = logging.INFO
 CHECKPOINT_FILE = "checkpoint.json"
 OUTPUT_DIR = "outputs"
-# ----------------------------
+
 
 logging.basicConfig(level=LOG_LEVEL, format="%(asctime)s - %(levelname)s - %(message)s")
 HEADERS = {"Accept": "application/json", "User-Agent": "apache-jira-scraper/1.0 (meetpatel)"}
 
 
-# ---------- Utility Functions ----------
 def load_checkpoint() -> Dict[str, Any]:
     """Load saved progress (checkpoint file)."""
     if os.path.exists(CHECKPOINT_FILE):
@@ -110,11 +108,9 @@ def transform_issue(issue_raw: Dict[str, Any]) -> Dict[str, Any]:
         "updated_at": fields.get("updated"),
     }
 
-    # Description
     desc = issue_raw.get("renderedFields", {}).get("description") or fields.get("description")
     out["description"] = html_to_text(desc)
 
-    # Comments
     comments = []
     comment_container = fields.get("comment") or {}
     for c in comment_container.get("comments", []):
@@ -125,7 +121,6 @@ def transform_issue(issue_raw: Dict[str, Any]) -> Dict[str, Any]:
         })
     out["comments"] = comments
 
-    # Derived summary & classification
     desc_text = out["description"] or ""
     sentences = desc_text.split(".")
     if len(sentences) >= 2:
@@ -143,7 +138,6 @@ def write_jsonl_line(obj: Dict[str, Any], path: str):
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
-# ---------- Main scraping logic ----------
 def scrape_project(project_key: str):
     """Scrape one project and save its issues as JSONL."""
     cp = load_checkpoint()
@@ -173,16 +167,14 @@ def scrape_project(project_key: str):
         save_checkpoint(cp)
         logging.info(f"[{project_key}] Processed {start_at}/{total} issues.")
 
-        # ✅ Stop if limit reached or all issues done
         if start_at >= total or start_at >= LIMIT_ISSUES:
             logging.info(f"[{project_key}] Reached limit ({LIMIT_ISSUES}). Stopping early for demo.")
             break
 
         time.sleep(POLITE_PAUSE)
 
-    logging.info(f"[{project_key}] ✅ Finished scraping. Output: {output_file}")
+    logging.info(f"[{project_key}] Output: {output_file}")
 
-# ---------- Entry Point ----------
 if __name__ == "__main__":
     logging.info("Starting Apache Jira Scraper for 3 Projects (Optimized)...")
     for project in PROJECTS:
